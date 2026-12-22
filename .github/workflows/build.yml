@@ -1,0 +1,51 @@
+name: Build SamoSkam
+on: [workflow_dispatch]
+env:
+  FLUTTER: '3.44.3'
+  BASE: cfd56f587de366eadd0f02e39fd9b5eb99a77715
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: android, targets: 'aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android' }
+          - { os: macos-latest, name: ios, targets: 'aarch64-apple-ios' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Распаковка и правки
+        run: |
+          unzip -q SamoSkam.zip -d mod
+          git clone https://github.com/KometTeam/Komet.git app
+          git -C app checkout -q $BASE
+          git -C app submodule update --init --recursive
+          python3 mod/apply.py app
+          cp -R app/.github/actions .github/actions
+      - uses: actions/setup-java@v4
+        if: matrix.name == 'android'
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', channel: stable }
+      - uses: ./.github/actions/setup-rust
+        with: { targets: '${{ matrix.targets }}' }
+      - name: APK
+        if: matrix.name == 'android'
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --release --flavor komet
+          cp build/app/outputs/flutter-apk/app-komet-release.apk ../SamoSkam.apk
+      - name: IPA
+        if: matrix.name == 'ios'
+        working-directory: app
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter pub get
+          flutter build ios --release --no-codesign
+          mkdir Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ../SamoSkam.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamoSkam-${{ matrix.name }}
+          path: SamoSkam.${{ matrix.name == 'android' && 'apk' || 'ipa' }}
