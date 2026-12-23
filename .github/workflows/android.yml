@@ -25,17 +25,6 @@ jobs:
       - name: Зависимости
         working-directory: app
         run: flutter pub get
-      - name: Фиксация крейтов kolibri
-        working-directory: app
-        run: |
-            set -euo pipefail
-            version=$(awk '/^  kolibri:$/ {found=1} found && /^    version:/ {gsub(/"/, "", $2); print $2; exit}' pubspec.lock)
-            manifest="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev/kolibri-$version/rust/Cargo.toml"
-            cargo generate-lockfile --manifest-path "$manifest"
-            cargo update --manifest-path "$manifest" -p mio --precise 1.2.4
-            cargo update --manifest-path "$manifest" -p libc --precise 0.2.189
-            grep -A1 '^name = "mio"' "$(dirname "$manifest")/Cargo.lock"
-            grep -A1 '^name = "libc"' "$(dirname "$manifest")/Cargo.lock"
       - name: APK
         working-directory: app
         run: |
