@@ -3,8 +3,8 @@
 
 ## Сборка
 1. Создайте репозиторий на GitHub.
-2. Загрузите `SamoSkam.zip` в корень и файл `.github/workflows/build.yml`.
-3. Actions → Build SamoSkam → Run workflow.
+2. Загрузите `SamoSkam.zip` в корень и файлы `android.yml` и `ios.yml` в `.github/workflows/`.
+3. Actions → Android SamoSkam или iOS SamoSkam → Run workflow.
 4. Скачайте APK и IPA из Artifacts. IPA без подписи: Sideloadly, AltStore или TrollStore.
 
 ## Плагины
