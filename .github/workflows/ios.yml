@@ -1,0 +1,47 @@
+name: iOS SamoSkam
+on: [workflow_dispatch]
+env:
+  FLUTTER: '3.47.0'
+  BASE: c74caa8b50dccf78cddde3215aba51e4f90aab28
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Распаковка и правки
+        run: |
+          unzip -q SamoSkam.zip -d mod
+          git clone https://github.com/KometTeam/Komet.git app
+          git -C app checkout -q $BASE
+          git -C app submodule update --init --recursive
+          python3 mod/apply.py app
+          cp -R app/.github/actions .github/actions
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', channel: stable }
+      - uses: ./.github/actions/setup-rust
+        with: { targets: 'aarch64-apple-ios' }
+      - name: Зависимости
+        working-directory: app
+        run: flutter pub get
+      - name: Фиксация крейтов kolibri
+        working-directory: app
+        run: |
+            set -euo pipefail
+            version=$(awk '/^  kolibri:$/ {found=1} found && /^    version:/ {gsub(/"/, "", $2); print $2; exit}' pubspec.lock)
+            manifest="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev/kolibri-$version/rust/Cargo.toml"
+            cargo generate-lockfile --manifest-path "$manifest"
+            cargo update --manifest-path "$manifest" -p mio --precise 1.2.4
+            cargo update --manifest-path "$manifest" -p libc --precise 0.2.189
+            grep -A1 '^name = "mio"' "$(dirname "$manifest")/Cargo.lock"
+            grep -A1 '^name = "libc"' "$(dirname "$manifest")/Cargo.lock"
+      - name: IPA
+        working-directory: app
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter build ios --release --no-codesign
+          mkdir Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ../SamoSkam.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamoSkam-ios
+          path: SamoSkam.ipa
