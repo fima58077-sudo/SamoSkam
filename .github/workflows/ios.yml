@@ -5,7 +5,7 @@ env:
   BASE: c74caa8b50dccf78cddde3215aba51e4f90aab28
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Распаковка и правки
